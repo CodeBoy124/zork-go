@@ -39,7 +39,7 @@ function findNamesPerGroup(txt: string) {
 }
 
 function linearToLowFractal(linear_fractal: number) {
-	return Math.pow(linear_fractal, 4);
+	return Math.pow(linear_fractal, 5);
 }
 
 function pickASingleName(
@@ -47,9 +47,9 @@ function pickASingleName(
 	people_in_role: string[],
 	last_name: string
 ): string {
-	const sorted_names_based_on_occurences = Object.keys(name_occurences).sort(
-		(a, b) => name_occurences[a] - name_occurences[b]
-	);
+	const sorted_names_based_on_occurences = Object.keys(name_occurences)
+		.sort((a, b) => name_occurences[a] - name_occurences[b])
+		.reverse();
 
 	let possible_names_sorted = sorted_names_based_on_occurences.filter((n) =>
 		people_in_role.includes(n)
@@ -66,25 +66,26 @@ function pickNamesUsingSchema(
 	role_groups: { [name: string]: string[] },
 	schema: { [name: string]: number }
 ): string[] {
-	let name_occurences: { [name: string]: number } = {};
+	let name_distances: { [name: string]: number } = {};
 	let picked_people: string[] = [];
 	let last_name = '';
 
 	for (let names of Object.values(role_groups)) {
 		for (let name of names) {
-			if (!(name in name_occurences)) name_occurences[name] = 0;
+			if (!(name in name_distances)) name_distances[name] = 0;
 		}
 	}
 
 	for (let key of Object.keys(schema)) {
 		for (let i = 0; i < schema[key]; i++) {
-			const name = pickASingleName(name_occurences, role_groups[key], last_name);
+			const name = pickASingleName(name_distances, role_groups[key], last_name);
 
 			last_name = name;
 			picked_people.push(name);
 
-			if (!(name in name_occurences)) name_occurences[name] = 0;
-			name_occurences[name]++;
+			for (let key in name_distances) {
+				name_distances[key] = key == name ? 0 : name_distances[key] + 1;
+			}
 		}
 	}
 	return picked_people;
